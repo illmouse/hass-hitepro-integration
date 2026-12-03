@@ -22,9 +22,45 @@ Automatically discovers HiTE PRO gateways on your network and creates all their 
 - The **MQTT** integration configured — the broker must be shared with your HiTE PRO gateway
 - The **Zeroconf** integration enabled (included by default in HA)
 
+## Set Up MQTT
+
+Home Assistant and the HiTE PRO gateway must connect to the **same MQTT broker**. If you already have a broker and the MQTT integration configured, create a separate broker login for the gateway and continue to [Configure the HiTE PRO App](#configure-the-hite-pro-app).
+
+1. In Home Assistant, go to **Settings → Devices & Services → Add Integration**, select **MQTT**, and follow the prompts. When offered, install the official **Mosquitto broker** app. Apps require a Home Assistant installation that supports them; otherwise, use an existing compatible broker.
+2. In Home Assistant, go to **Settings → People → Users** and create a dedicated user with a strong password for the gateway. If the Users tab is not visible, enable **Advanced Mode** in your Home Assistant profile. Do not use the reserved usernames `homeassistant` or `addons`. The official Mosquitto broker app accepts Home Assistant users automatically; no additional broker login configuration is needed.
+3. Note the broker's LAN address and MQTT port (normally `1883`). If Mosquitto runs on Home Assistant, use the Home Assistant host's LAN IP address, not `localhost` or the internal app hostname. Make sure the gateway can reach that address and port.
+4. Check that the **MQTT** integration is connected to that broker in **Settings → Devices & Services**.
+
+See the official [Home Assistant MQTT documentation](https://www.home-assistant.io/integrations/mqtt/) and the [Mosquitto broker app documentation](https://github.com/home-assistant/addons/blob/master/mosquitto/DOCS.md) for broker installation, user authentication, and troubleshooting. Port `1883` normally uses unencrypted MQTT; restrict access to a trusted network and do not expose it to the internet.
+
+## Configure the HiTE PRO App
+
+1. Open the HiTE PRO app and select **Settings → Integrations** under **Server settings**.
+
+   <img src="img/Screenshot_20261203-165857_HiTE%20PRO.png" alt="HiTE PRO server settings" width="270">
+2. Select **Set** or **Change** next to **Wiren Board**. Despite the name, this is the MQTT connection used by the gateway.
+3. Enter the broker details and select **Save**:
+   - **Server address**: the broker's LAN IP address or hostname reachable from the gateway (not a URL).
+   - **Port**: the broker's MQTT port, normally `1883`.
+   - **Login** and **Password**: the dedicated broker credentials created above.
+
+   <img src="img/Screenshot_20261203-165913_HiTE%20PRO.png" alt="Wiren Board MQTT connection settings" width="270">
+4. Return to **Integrations**. The **Wiren Board** card displays a URL like `https://gateway.example/mqtt/?key=YOUR_API_KEY`. Keep this URL and key private.
+
+   <img src="img/Screenshot_20261203-165906_HiTE%20PRO.png" alt="Wiren Board integration and redacted URL" width="270">
+5. For the Home Assistant integration, split this address into two fields: **Gateway URL** is the part before `?key=` (for example `https://gateway.example/mqtt/`), and **API Key** is only the value after `?key=`. Do not enter the entire URL in the API key field or include the query string in the gateway URL. A local gateway URL such as `http://192.168.x.x/mqtt/` can also be used if reachable from Home Assistant.
+
+The API key is separate from the MQTT login and password. The URL is used to fetch the gateway configuration; MQTT carries device states and commands.
+
+The URL displayed by the app uses the vendor's remote address: if you use it as-is, Home Assistant fetches the gateway configuration through the vendor's servers and requires internet access. For local access, use the gateway's LAN address or mDNS hostname instead, keeping the `/mqtt/` path and the same API key. Home Assistant can also discover the gateway automatically via mDNS and prefill its local address (see [Automatic discovery](#automatic-mdns-discovery)). The local address must be reachable from Home Assistant.
+
 ## Installation
 
-### HACS (Custom Repository)
+### Marketplace / HACS (Custom Repository)
+
+[Open HiTE PRO in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=illmouse&repository=hass-hitepro-integration&category=integration)
+
+On Home Assistant 2026.11 and newer, use Marketplace to add the repository from the link above. For older Home Assistant versions, install it with HACS:
 
 1. Install [HACS][hacs-download] if you don't have it yet
 2. In HACS, go to **Integrations → ⋮ → Custom Repositories**
@@ -49,9 +85,9 @@ If your HiTE PRO gateway is on the same network, it will appear automatically:
 
 1. Go to **Settings → Devices & Services**
 2. A **"HiTE PRO Gateway"** discovery card will appear
-3. Click **Configure** → review the auto-filled URL and API key → **Submit**
+3. Click **Configure** → review the discovered URL, enter the API key from the HiTE PRO app → **Submit**
 
-The gateway advertises itself via mDNS as `_hitepro._tcp` on port 80.
+The gateway advertises itself via mDNS as `_hitepro._tcp` on port 80. Discovery prefills a local gateway URL using the discovered host and port; enter the API key from the app. The local hostname can also be entered manually if it resolves from Home Assistant.
 
 ### Manual
 
@@ -61,7 +97,7 @@ The gateway advertises itself via mDNS as `_hitepro._tcp` on port 80.
 2. Search for **"HiTE PRO"**
 3. Enter your gateway URL and API key:
    - **Gateway URL**: `http://192.168.x.x/mqtt/` (LAN) or your remote URL
-   - **API Key**: The `key` parameter from your gateway
+   - **API Key**: The value after `?key=` in the Wiren Board URL shown in the HiTE PRO app
 4. Click **Submit** — the integration validates the connection before saving
 
 ## Switches vs Lights

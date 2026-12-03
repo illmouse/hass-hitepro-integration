@@ -1,7 +1,8 @@
 {
   "domain": "hitepro",
   "name": "HiTE PRO",
-  "codeowners": ["illmouse"],
+  "categories": ["hubs_protocols.smart_home_hubs"],
+  "codeowners": ["@illmouse"],
   "config_flow": true,
   "dependencies": ["mqtt"],
   "documentation": "https://github.com/illmouse/hass-hitepro-integration",
