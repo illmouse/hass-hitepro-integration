@@ -16,7 +16,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/illmouse/hass-hitepro-integration/issues",
   "requirements": [],
-  "version": "1.2.1",
+  "version": "1.3.0",
   "zeroconf": [
     {
       "type": "_hitepro._tcp.local.",

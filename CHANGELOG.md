@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 (2026-12-03)
+
+### Changed
+
+- Added MQTT and gateway setup documentation and screenshots.
+- Updated HACS and Home Assistant metadata and validation workflows.
+- Set the minimum Home Assistant version to 2024.1.0.
+
 ## 1.2.1 (2026-08-23)
 
 ### Fixed
