@@ -1,18 +1,32 @@
 {
   "domain": "hitepro",
   "name": "HiTE PRO",
-  "categories": ["hubs_protocols.smart_home_hubs"],
-  "codeowners": ["@illmouse"],
+  "categories": [
+    "hubs_protocols.smart_home_hubs"
+  ],
+  "codeowners": [
+    "@illmouse"
+  ],
   "config_flow": true,
-  "dependencies": ["mqtt"],
+  "dependencies": [
+    "mqtt"
+  ],
   "documentation": "https://github.com/illmouse/hass-hitepro-integration",
   "integration_type": "hub",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/illmouse/hass-hitepro-integration/issues",
   "requirements": [],
+  "version": "1.2.1",
   "zeroconf": [
-    {"type": "_hitepro._tcp.local.", "properties": {"model": "hitepro-gateway"}},
-    {"type": "_http._tcp.local.", "name": "hitepro*"}
-  ],
-  "version": "1.2.1"
+    {
+      "type": "_hitepro._tcp.local.",
+      "properties": {
+        "model": "hitepro-gateway"
+      }
+    },
+    {
+      "type": "_http._tcp.local.",
+      "name": "hitepro*"
+    }
+  ]
 }
