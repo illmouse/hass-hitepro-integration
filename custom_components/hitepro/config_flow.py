@@ -8,7 +8,15 @@ import ssl
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
-from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectOptionDict
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectOptionDict,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.data_entry_flow import FlowResult
 
@@ -30,18 +38,17 @@ class HiteProConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             url = user_input[CONF_URL].rstrip("/")
             api_key = user_input[CONF_API_KEY]
-            full_url = f"{url}?key={api_key}" if api_key else url
 
             try:
-                text = await self._async_fetch(full_url)
+                text = await self._async_fetch(url, api_key)
                 if text is None:
                     errors["base"] = "cannot_connect"
                 elif "defineVirtualDevice" not in text:
                     errors["base"] = "invalid_config"
             except (aiohttp.ClientError, TimeoutError, ssl.SSLError):
                 errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected exception")
+            except Exception as err:
+                _LOGGER.error("Unexpected HiTE PRO error (%s)", type(err).__name__)
                 errors["base"] = "unknown"
 
             if not errors:
@@ -57,7 +64,9 @@ class HiteProConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=vol.Schema({
                 vol.Required(CONF_URL, default=DEFAULT_URL): str,
-                vol.Required(CONF_API_KEY, default=DEFAULT_API_KEY): str,
+                vol.Required(CONF_API_KEY, default=DEFAULT_API_KEY): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
             }),
             errors=errors,
         )
@@ -90,18 +99,17 @@ class HiteProConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             url = user_input[CONF_URL].rstrip("/")
             api_key = user_input.get(CONF_API_KEY, DEFAULT_API_KEY)
-            full_url = f"{url}?key={api_key}" if api_key else url
 
             try:
-                text = await self._async_fetch(full_url)
+                text = await self._async_fetch(url, api_key)
                 if text is None:
                     errors["base"] = "cannot_connect"
                 elif "defineVirtualDevice" not in text:
                     errors["base"] = "invalid_config"
             except (aiohttp.ClientError, TimeoutError, ssl.SSLError):
                 errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected exception")
+            except Exception as err:
+                _LOGGER.error("Unexpected HiTE PRO error (%s)", type(err).__name__)
                 errors["base"] = "unknown"
 
             if not errors:
@@ -121,26 +129,23 @@ class HiteProConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={"url": url},
             data_schema=vol.Schema({
                 vol.Required(CONF_URL, default=url): str,
-                vol.Required(CONF_API_KEY, default=api_key): str,
+                vol.Required(CONF_API_KEY, default=api_key): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
             }),
             errors=errors,
         )
 
-    async def _async_fetch(self, url: str) -> str | None:
+    async def _async_fetch(self, url: str, api_key: str) -> str | None:
         try:
-            if url.startswith("https://"):
-                ssl_ctx = ssl.create_default_context()
-                ssl_ctx.check_hostname = False
-                ssl_ctx.verify_mode = ssl.CERT_NONE
-                connector = aiohttp.TCPConnector(ssl=ssl_ctx)
-            else:
-                connector = aiohttp.TCPConnector()
+            session = async_get_clientsession(self.hass)
             timeout = aiohttp.ClientTimeout(total=15)
-            async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-                async with session.get(url) as resp:
-                    if resp.status != 200:
-                        return None
-                    return await resp.text()
+            async with session.get(
+                url, params={"key": api_key} if api_key else None, timeout=timeout
+            ) as resp:
+                if resp.status != 200:
+                    return None
+                return await resp.text()
         except (aiohttp.ClientError, TimeoutError, ssl.SSLError):
             return None
 
@@ -160,18 +165,17 @@ class HiteProOptionsFlow(config_entries.OptionsFlow):
         if user_input is not None:
             url = user_input[CONF_URL].rstrip("/")
             api_key = user_input[CONF_API_KEY]
-            full_url = f"{url}?key={api_key}" if api_key else url
 
             try:
-                text = await self._async_fetch(full_url)
+                text = await self._async_fetch(url, api_key)
                 if text is None:
                     errors["base"] = "cannot_connect"
                 elif "defineVirtualDevice" not in text:
                     errors["base"] = "invalid_config"
             except (aiohttp.ClientError, TimeoutError, ssl.SSLError):
                 errors["base"] = "cannot_connect"
-            except Exception:
-                _LOGGER.exception("Unexpected exception")
+            except Exception as err:
+                _LOGGER.error("Unexpected HiTE PRO error (%s)", type(err).__name__)
                 errors["base"] = "unknown"
 
             if not errors:
@@ -207,7 +211,7 @@ class HiteProOptionsFlow(config_entries.OptionsFlow):
             vol.Required(
                 CONF_API_KEY,
                 default=user_input.get(CONF_API_KEY, current_data.get(CONF_API_KEY, DEFAULT_API_KEY)) if user_input else current_data.get(CONF_API_KEY, DEFAULT_API_KEY),
-            ): str,
+            ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
             vol.Optional(
                 CONF_SCAN_INTERVAL,
                 default=user_input.get(CONF_SCAN_INTERVAL, current_options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)) if user_input else current_options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
@@ -229,10 +233,9 @@ class HiteProOptionsFlow(config_entries.OptionsFlow):
     async def _async_get_switch_options(self) -> list[SelectOptionDict]:
         url: str = self.config_entry.data.get(CONF_URL, "")
         api_key: str = self.config_entry.data.get(CONF_API_KEY, "")
-        full_url = f"{url}?key={api_key}" if api_key else url
 
         try:
-            text = await self._async_fetch(full_url)
+            text = await self._async_fetch(url, api_key)
             if text is None:
                 return []
             data = parse_hitepro_js(text)
@@ -253,20 +256,15 @@ class HiteProOptionsFlow(config_entries.OptionsFlow):
 
         return options
 
-    async def _async_fetch(self, url: str) -> str | None:
+    async def _async_fetch(self, url: str, api_key: str) -> str | None:
         try:
-            if url.startswith("https://"):
-                ssl_ctx = ssl.create_default_context()
-                ssl_ctx.check_hostname = False
-                ssl_ctx.verify_mode = ssl.CERT_NONE
-                connector = aiohttp.TCPConnector(ssl=ssl_ctx)
-            else:
-                connector = aiohttp.TCPConnector()
+            session = async_get_clientsession(self.hass)
             timeout = aiohttp.ClientTimeout(total=15)
-            async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-                async with session.get(url) as resp:
-                    if resp.status != 200:
-                        return None
-                    return await resp.text()
+            async with session.get(
+                url, params={"key": api_key} if api_key else None, timeout=timeout
+            ) as resp:
+                if resp.status != 200:
+                    return None
+                return await resp.text()
         except (aiohttp.ClientError, TimeoutError, ssl.SSLError):
             return None

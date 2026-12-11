@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.1 (2026-12-11)
+
+### Fixed
+
+- Verify HTTPS certificates using Home Assistant shared HTTP sessions.
+- Encode API keys as query parameters in gateway requests.
+- Mask API keys in the manual, discovered gateway, and options forms with password selectors.
+- Log only exception types for fetch, parse, and unexpected flow errors to prevent API key leaks through URLs or tracebacks.
+
 ## 1.3.0 (2026-12-03)
 
 ### Changed

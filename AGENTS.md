@@ -8,7 +8,7 @@ HiTE PRO integration for Home Assistant. Discovers HiTE PRO gateways via mDNS, f
 - **Domain**: `hitepro`
 - **HA dependency**: MQTT integration
 - **Entity creation**: purely via MQTT discovery — `PLATFORMS = []`, no `async_forward_entry_setups`
-- **Current version**: 1.2.0
+- **Current version**: 1.3.1
 
 ## Key Files
 
@@ -26,7 +26,7 @@ HiTE PRO integration for Home Assistant. Discovers HiTE PRO gateways via mDNS, f
 2. Device grouping: control IDs follow `{Model}_{Serial}_{Channel}` — extract model+serial for HA device registry
 3. Zone/area from title: `"Zone / Name"` → `(zone, name)`, default zone `"Дом"`
 4. When entity domains change across versions, increment `CLEANUP_VERSION` in `discovery.py` and add cleanup logic in `build_legacy_cleanup_entities`
-5. SSL verification is intentionally disabled — HiTE PRO gateways may use self-signed certs
+5. Use Home Assistant shared HTTP sessions with TLS verification enabled; never log API keys or request exception text
 6. Only one gateway instance allowed (`unique_id = "hitepro_gateway"`)
 7. Keep `CHANGELOG.md` and `manifest.json` version in sync
 8. Keep `README.md` strictly in English

@@ -4,10 +4,10 @@ import logging
 from datetime import timedelta
 
 import aiohttp
-import ssl
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
 
 from .const import CONF_API_KEY, CONF_LIGHT_DEVICES, CONF_URL, DEFAULT_SCAN_INTERVAL, DOMAIN, SERVICE_REFRESH
@@ -97,18 +97,17 @@ async def _async_refresh_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     _LOGGER.info("Refreshing entry %s", entry.entry_id)
     url: str = entry.data.get(CONF_URL, "")
     api_key: str = entry.data.get(CONF_API_KEY, "")
-    full_url = f"{url}?key={api_key}" if api_key else url
 
     try:
-        config_text = await _async_fetch_config(full_url)
+        config_text = await _async_fetch_config(hass, url, api_key)
     except Exception as err:
-        _LOGGER.error("Failed to fetch HiTE PRO config: %s", err)
+        _LOGGER.error("Failed to fetch HiTE PRO config (%s)", type(err).__name__)
         return
 
     try:
         data = parse_hitepro_js(config_text)
     except Exception as err:
-        _LOGGER.error("Failed to parse HiTE PRO config: %s", err)
+        _LOGGER.error("Failed to parse HiTE PRO config (%s)", type(err).__name__)
         return
 
     cells = data.get("cells", {})
@@ -153,16 +152,11 @@ async def _async_refresh_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     )
 
 
-async def _async_fetch_config(url: str) -> str:
-    if url.startswith("https://"):
-        ssl_ctx = ssl.create_default_context()
-        ssl_ctx.check_hostname = False
-        ssl_ctx.verify_mode = ssl.CERT_NONE
-        connector = aiohttp.TCPConnector(ssl=ssl_ctx)
-    else:
-        connector = aiohttp.TCPConnector()
+async def _async_fetch_config(hass: HomeAssistant, url: str, api_key: str) -> str:
+    session = async_get_clientsession(hass)
     timeout = aiohttp.ClientTimeout(total=15)
-    async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-        async with session.get(url) as resp:
-            resp.raise_for_status()
-            return await resp.text()
+    async with session.get(
+        url, params={"key": api_key} if api_key else None, timeout=timeout
+    ) as resp:
+        resp.raise_for_status()
+        return await resp.text()

@@ -16,7 +16,7 @@
 ### Validation
 
 Both manual and mDNS flows validate by:
-1. HTTP GET to `{url}?key={api_key}` (15s timeout, SSL verify disabled)
+1. HTTP GET using the Home Assistant shared session with query parameters (15s timeout, TLS verification enabled)
 2. Checking response contains `defineVirtualDevice`
 3. Returns error codes: `cannot_connect` (network error) or `invalid_config` (missing `defineVirtualDevice`)
 
@@ -46,7 +46,7 @@ Accessed via **Settings → Devices & Services → HiTE PRO → Configure**.
 | Field | Key | Type | Required | Default | Notes |
 |---|---|---|---|---|---|
 | URL | `url` | string | Yes | — | Gateway URL |
-| API Key | `api_key` | string | Yes | — | Gateway API key |
+| API Key | `api_key` | password text selector | Yes | — | Gateway API key |
 | Scan Interval | `scan_interval` | int | No | 300 | Min 60 seconds |
 | Light Devices | `light_devices` | multi-select | No | [] | Dynamic dropdown of switch-type controls |
 
