@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Defer gateway fetching and MQTT discovery to the configured refresh timer instead of delaying startup. Request gateway states on the first refresh once HA is running.
+
 - Verify HTTPS certificates using Home Assistant shared HTTP sessions.
 - Encode API keys as query parameters in gateway requests.
 - Mask API keys in the manual, discovered gateway, and options forms with password selectors.

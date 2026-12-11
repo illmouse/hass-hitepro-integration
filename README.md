@@ -143,13 +143,11 @@ State and commands follow Wiren Board convention:
 
 ### States show "Unknown" after Home Assistant restart
 
-After an HA restart, all HiTE PRO entities may display **"Unknown"** state until the next scheduled refresh cycle (default: 5 minutes). This happens because:
+After an HA restart, HiTE PRO entities may show unknown states until the first scheduled refresh (default: 5 minutes). Setup only registers the service and timer; gateway fetching and MQTT discovery wait for that timer.
 
-1. HA creates MQTT entities from retained discovery configs before this integration starts
-2. The HiTE PRO gateway does not retain state messages on the MQTT broker
-3. The integration skips the initial Reload to avoid publishing states before MQTT subscriptions are ready
+Existing entities can be restored by MQTT from retained discovery configs. New devices appear after the first refresh. Once Home Assistant is running, each refresh also requests fresh gateway states.
 
-States populate automatically once the first periodic refresh runs. You can also manually trigger **Settings → Devices & Services → HiTE PRO → ⋮ → Reload** or call the `hitepro.refresh_devices` service to restore states immediately.
+Call `hitepro.refresh_devices` to refresh immediately. Reloading the integration restarts its timer without an immediate refresh.
 
 ## Troubleshooting
 

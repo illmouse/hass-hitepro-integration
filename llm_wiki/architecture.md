@@ -10,7 +10,6 @@ mDNS/Zeroconf → ConfigFlow → ConfigEntry
                                   ▼
                           async_setup_entry()
                             ├── Register refresh_devices service
-                            ├── First refresh
                             ├── Start periodic timer (default 5 min)
                             └── Register options listener
                                   │
@@ -55,14 +54,14 @@ Stored in `async_setup_entry`, updated on every refresh cycle.
 
 ## Refresh Cycle
 
-1. HTTP GET to `{url}?key={api_key}` with 15s timeout, SSL verify disabled
+1. HTTP GET with API key query parameters, 15s timeout and TLS verification using the shared HA session
 2. Parse response with `parse_hitepro_js()` — extracts `defineVirtualDevice('hite-pro', {...})` from JS, converts to JSON
 3. Build full entity set via `build_entities(cells, light_devices)`
 4. Append gateway Reload button via `build_gateway_entity(url)`
 5. Compute diff: entities present in old but not new → remove their MQTT discovery configs
 6. If `cleanup_version < CLEANUP_VERSION`, run `build_legacy_cleanup_entities()` and remove those configs too
 7. Publish all new entities via `async_publish_discovery()`
-8. If entity set changed, send `async_trigger_reload()` to push gateway states
+8. If Home Assistant is running, send `async_trigger_reload()` to push gateway states
 9. Store new entity list and update `cleanup_version`
 
 ## Singleton Pattern
@@ -84,4 +83,4 @@ Entities are compared using `(domain, object_id)` tuples. This correctly detects
 
 ## Gateway Reload
 
-`async_trigger_reload()` publishes `"1"` to `/devices/hite-pro/controls/Reload/on`. This causes the gateway to push current states for all controls to MQTT, which HA then picks up. On first load (after HA restart), the Reload is **skipped** because states arrive before MQTT subscriptions are fully established. Subsequent periodic refreshes trigger Reload normally.
+`async_trigger_reload()` publishes `"1"` to `/devices/hite-pro/controls/Reload/on`. This causes the gateway to push current states for all controls to MQTT, which HA then picks up. Setup registers only the service and timer. First refresh waits for the configured interval and requests gateway states if HA is running. Manual refresh uses the same path.

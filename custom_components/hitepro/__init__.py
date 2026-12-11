@@ -41,7 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.services.async_register(DOMAIN, SERVICE_REFRESH, handle_refresh)
 
-    await _async_refresh_entry(hass, entry)
+    # Leave gateway I/O and MQTT discovery to the configured refresh timer.
     _start_refresh_timer(hass, entry)
 
     entry.async_on_unload(
@@ -137,7 +137,7 @@ async def _async_refresh_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
     await async_publish_discovery(hass, new_entities)
 
-    if old_entities:
+    if hass.is_running:
         await async_trigger_reload(hass)
 
     hass.data[DOMAIN][entry.entry_id]["entities"] = new_entities
