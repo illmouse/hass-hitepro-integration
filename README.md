@@ -5,11 +5,11 @@
 
 > **Note:** The maintainer does not have access to all varieties of HiTE PRO devices. Only some device types have been tested and confirmed working. If your device is not supported, please share your gateway configuration and report bugs via [Issues](https://github.com/illmouse/hass-hitepro-integration/issues) — I will review them and test when time permits. Pull requests are also welcome and will be reviewed.
 
-Automatically discovers HiTE PRO gateways on your network and creates all their devices as MQTT entities in Home Assistant.
+Can discover HiTE PRO gateways via mDNS and create their devices as MQTT entities in Home Assistant.
 
 ## How It Works
 
-1. **mDNS Discovery**: Automatically finds HiTE PRO gateways on your local network
+1. **Gateway setup**: Discover a matching gateway via mDNS when available, or enter its URL manually
 2. Fetches device configuration from the gateway's HTTP API
 3. Parses the `defineVirtualDevice()` config
 4. Publishes MQTT Auto-Discovery payloads to HA's broker
@@ -18,9 +18,8 @@ Automatically discovers HiTE PRO gateways on your network and creates all their 
 
 ## Prerequisites
 
-- Home Assistant **2024.1** or newer
 - The **MQTT** integration configured — the broker must be shared with your HiTE PRO gateway
-- The **Zeroconf** integration enabled (included by default in HA)
+- The **Zeroconf** integration enabled for automatic discovery; it is optional for manual setup
 
 ## Set Up MQTT
 
@@ -37,18 +36,20 @@ See the official [Home Assistant MQTT documentation](https://www.home-assistant.
 
 1. Open the HiTE PRO app and select **Settings → Integrations** under **Server settings**.
 
-   <img src="img/Screenshot_20261203-165857_HiTE%20PRO.png" alt="HiTE PRO server settings" width="270">
 2. Select **Set** or **Change** next to **Wiren Board**. Despite the name, this is the MQTT connection used by the gateway.
 3. Enter the broker details and select **Save**:
    - **Server address**: the broker's LAN IP address or hostname reachable from the gateway (not a URL).
    - **Port**: the broker's MQTT port, normally `1883`.
    - **Login** and **Password**: the dedicated broker credentials created above.
 
-   <img src="img/Screenshot_20261203-165913_HiTE%20PRO.png" alt="Wiren Board MQTT connection settings" width="270">
 4. Return to **Integrations**. The **Wiren Board** card displays a URL like `https://gateway.example/mqtt/?key=YOUR_API_KEY`. Keep this URL and key private.
 
-   <img src="img/Screenshot_20261203-165906_HiTE%20PRO.png" alt="Wiren Board integration and redacted URL" width="270">
 5. For the Home Assistant integration, split this address into two fields: **Gateway URL** is the part before `?key=` (for example `https://gateway.example/mqtt/`), and **API Key** is only the value after `?key=`. Do not enter the entire URL in the API key field or include the query string in the gateway URL. A local gateway URL such as `http://192.168.x.x/mqtt/` can also be used if reachable from Home Assistant.
+
+| Setup screenshots ||
+|---|---|
+| <img src="img/Screenshot_20261203-165857_HiTE%20PRO.png" alt="HiTE PRO server settings with the Integrations option" width="200"> | <img src="img/Screenshot_20261203-165913_HiTE%20PRO.png" alt="Wiren Board MQTT server address, port, login, and password settings" width="200"> |
+| <img src="img/Screenshot_20261203-165906_HiTE%20PRO.png" alt="Wiren Board integration and redacted gateway URL" width="200"> | |
 
 The API key is separate from the MQTT login and password. The URL is used to fetch the gateway configuration; MQTT carries device states and commands.
 
@@ -56,17 +57,20 @@ The URL displayed by the app uses the vendor's remote address: if you use it as-
 
 ## Installation
 
-### Marketplace / HACS (Custom Repository)
+### Marketplace / HACS Catalog
 
-[Open HiTE PRO in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=illmouse&repository=hass-hitepro-integration&category=integration)
+Open Marketplace or [HACS][hacs-download], search for **HiTE PRO**, select it, and choose **Download**. Restart Home Assistant after installation. If it does not appear yet, refresh the catalog or use the custom repository method below.
 
-On Home Assistant 2026.11 and newer, use Marketplace to add the repository from the link above. For older Home Assistant versions, install it with HACS:
+### Custom Repository
 
-1. Install [HACS][hacs-download] if you don't have it yet
-2. In HACS, go to **Integrations → ⋮ → Custom Repositories**
-3. Add `https://github.com/illmouse/hass-hitepro-integration` as an **Integration** repository
-4. Search for `HiTE PRO` in HACS and click **Download**
-5. Restart Home Assistant
+[![Open HiTE PRO in HACS or Marketplace][hacs-repository-badge]][hacs-repository]
+
+If HiTE PRO is not in the catalog, add it as a custom repository:
+
+1. Install [HACS][hacs-download] if needed, or open Marketplace if it is available in your Home Assistant version.
+2. Open [HiTE PRO in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=illmouse&repository=hass-hitepro-integration&category=integration), or add `https://github.com/illmouse/hass-hitepro-integration` under **Custom repositories** with category **Integration**.
+3. Search for **HiTE PRO** and select **Download**.
+4. Restart Home Assistant.
 
 ### Manual
 
@@ -81,13 +85,13 @@ On Home Assistant 2026.11 and newer, use Marketplace to add the repository from 
 
 ### Automatic (mDNS Discovery)
 
-If your HiTE PRO gateway is on the same network, it will appear automatically:
+Automatic discovery requires Zeroconf, working mDNS between Home Assistant and the gateway, and a gateway advertising a matching service. If discovery succeeds:
 
 1. Go to **Settings → Devices & Services**
 2. A **"HiTE PRO Gateway"** discovery card will appear
 3. Click **Configure** → review the discovered URL, enter the API key from the HiTE PRO app → **Submit**
 
-The gateway advertises itself via mDNS as `_hitepro._tcp` on port 80. Discovery prefills a local gateway URL using the discovered host and port; enter the API key from the app. The local hostname can also be entered manually if it resolves from Home Assistant.
+The integration matches `_hitepro._tcp.local.` services with `model=hitepro-gateway` or `_http._tcp.local.` services named `hitepro*`. Discovery prefills a local gateway URL using the discovered host and port; enter the API key from the app. If discovery is unavailable, enter a reachable gateway URL manually.
 
 ### Manual
 
@@ -171,7 +175,7 @@ Then check the logs:
 
 1. Go to **Settings → Devices & Services**
 2. Click the three-dot menu on the HiTE PRO card → **Delete**
-3. All MQTT discovery entries are removed automatically
+3. The integration removes retained MQTT discovery topics in its saved inventory. Historical or legacy topics missing from that inventory may remain and require manual removal from the broker.
 
 ## Files
 
@@ -193,6 +197,8 @@ custom_components/hitepro/
 
 [add-integration]: https://my.home-assistant.io/redirect/config_flow_start/?domain=hitepro
 [add-integration-badge]: https://my.home-assistant.io/badges/config_flow_start.svg
+[hacs-repository]: https://my.home-assistant.io/redirect/hacs_repository/?owner=illmouse&repository=hass-hitepro-integration&category=integration
+[hacs-repository-badge]: https://my.home-assistant.io/badges/hacs_repository.svg
 [hacs-download]: https://hacs.xyz/docs/setup/download
 [ha-logs]: https://my.home-assistant.io/redirect/logs
 [ha-logs-badge]: https://my.home-assistant.io/badges/logs.svg
