@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 import ssl
@@ -17,11 +17,13 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
-from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.data_entry_flow import FlowResult
 
 from .const import CONF_API_KEY, CONF_LIGHT_DEVICES, CONF_SCAN_INTERVAL, CONF_URL, DEFAULT_API_KEY, DEFAULT_SCAN_INTERVAL, DEFAULT_URL, DOMAIN
 from .discovery import parse_hitepro_js
+
+if TYPE_CHECKING:
+    from homeassistant.components.zeroconf import ZeroconfServiceInfo
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,9 +89,8 @@ class HiteProConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         self.context.update({"title_placeholders": {"name": "HiTE PRO Gateway"}})
 
-        return await self.async_step_zeroconf_confirm(
-            user_input={CONF_URL: url, CONF_API_KEY: DEFAULT_API_KEY}
-        )
+        self._discovered_url = url
+        return await self.async_step_zeroconf_confirm()
 
     async def async_step_zeroconf_confirm(
         self, user_input: dict[str, Any] | None = None
@@ -121,7 +122,7 @@ class HiteProConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     options={CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL, CONF_LIGHT_DEVICES: []},
                 )
 
-        url = user_input.get(CONF_URL, DEFAULT_URL) if user_input else DEFAULT_URL
+        url = user_input.get(CONF_URL, self._discovered_url) if user_input else self._discovered_url
         api_key = user_input.get(CONF_API_KEY, DEFAULT_API_KEY) if user_input else DEFAULT_API_KEY
 
         return self.async_show_form(

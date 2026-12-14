@@ -516,6 +516,18 @@ async def async_remove_discovery(
     _LOGGER.info("Removed %d discovery configs", len(entities))
 
 
+async def async_remove_discovery_topics(
+    hass: HomeAssistant, topics: list[str] | set[str]
+) -> None:
+    if not topics:
+        return
+    from homeassistant.components.mqtt import async_publish
+
+    await _async_ensure_mqtt(hass)
+    for topic in topics:
+        await async_publish(hass, topic, "", qos=1, retain=True)
+
+
 def build_gateway_entity(gateway_url: str) -> HiteEntity:
     device_id = "HP-Gateway"
     slug = "Reload"

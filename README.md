@@ -141,13 +141,13 @@ State and commands follow Wiren Board convention:
 
 ## Known Limitations
 
-### States show "Unknown" after Home Assistant restart
+### Device states after Home Assistant restart
 
-After an HA restart, HiTE PRO entities may show unknown states until the first scheduled refresh (default: 5 minutes). Setup only registers the service and timer; gateway fetching and MQTT discovery wait for that timer.
+The integration schedules a gateway refresh after Home Assistant starts and requests current states via the gateway Reload control. Discovery configurations are retained separately from device states; retained state messages may be stale until the gateway publishes current values. State synchronization depends on gateway and MQTT availability and is not guaranteed. A state response can arrive before newly discovered entities have subscribed, leaving non-retained states unknown or stale until a later refresh. Verify state against the physical device if in doubt.
 
-Existing entities can be restored by MQTT from retained discovery configs. New devices appear after the first refresh. Once Home Assistant is running, each refresh also requests fresh gateway states.
+Call `hitepro.refresh_devices` to request another refresh. An empty control collection is ignored to avoid deleting discovery configurations from an incomplete gateway response. Consequently, deleting the last gateway control does not automatically clear its discovery configuration.
 
-Call `hitepro.refresh_devices` to refresh immediately. Reloading the integration restarts its timer without an immediate refresh.
+When upgrading, historical discovery topics absent from the first new refresh cannot be reconstructed automatically. Removing the integration before a successful refresh may leave retained discovery configurations from earlier versions.
 
 ## Troubleshooting
 

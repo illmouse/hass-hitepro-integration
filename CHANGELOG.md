@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.0 (2026-12-14)
+
+### Changed
+
+- Preserve MQTT discovery configurations when the integration is unloaded or reloaded, and persist the discovery topic inventory for cleanup when the integration is removed.
+- Schedule the first gateway refresh after Home Assistant starts, without blocking startup.
+- Require confirmation before connecting to a gateway discovered through Zeroconf.
+
+### Fixed
+
+- Journal discovery topics before publishing so interrupted refreshes remain eligible for cleanup.
+- Reject missing, empty, or malformed gateway control collections rather than removing discovery configurations based on an incomplete response.
+- Avoid a runtime Zeroconf import that is unavailable on older Home Assistant versions.
+
+### Limitations
+
+- Existing installations have no historical topic inventory until their first refresh; discovery topics absent from that refresh cannot be reconstructed automatically.
+- An empty gateway control collection is ignored as a safety precaution, so deleting the final control does not automatically remove old discovery configurations.
+- The gateway state refresh is a request, not a guarantee of current device state. The request can race MQTT entity subscriptions; non-retained state responses may be missed until the next refresh. Verify state synchronization on your hardware after restarting Home Assistant.
+
 ## 1.3.2 (2026-12-11)
 
 ### Fixed
